@@ -27,10 +27,16 @@ jobs:
         run: |
           set -euo pipefail
           binary=(dist/mac/build.*/unpacked/Pulselet.app/Contents/MacOS/Pulselet)
+          fixture="$(mktemp -d)"
+          printf '%s\n' '#!/bin/bash' 'touch "$PULSELET_CHECK_FILE"' "echo '{\"command\":{\"data\":{\"plan_tier\":\"pro\",\"groups\":[{\"name\":\"Gemini\",\"buckets\":[{\"window\":\"5h\",\"remaining_fraction\":0.81}]}]}}}'" > "$fixture/agy"
+          chmod +x "$fixture/agy"
+          export PULSELET_CHECK_FILE="$fixture/checked"
+          export PATH="$fixture:$PATH"
           "${binary[0]}" &
           pid=$!
           sleep 6
           kill -0 "$pid"
+          test -f "$fixture/checked"
           echo "Running on $(uname -m)"
           kill -TERM "$pid"
       - name: Save layout previews and tested bundle

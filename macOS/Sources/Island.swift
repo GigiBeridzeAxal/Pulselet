@@ -27,6 +27,22 @@ extension Provider {
     }
 }
 
+// A vector path keeps the meters available without a Metal-backed Canvas.
+private struct Segments: Shape {
+    let percentage: Double
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let step = (rect.width+2)/40
+        for i in 0..<40 {
+            let part = max(0,min(1,percentage*0.4-Double(i)))
+            if part <= 0 { break }
+            let segment = CGRect(x:CGFloat(i)*step,y:0,width:(step-2)*part,height:rect.height)
+            path.addRoundedRect(in:segment,cornerSize:CGSize(width:1.2,height:1.2))
+        }
+        return path
+    }
+}
+
 private struct IslandShape: Shape {
     func path(in r: CGRect) -> Path {
         let w = r.width, h = r.height, d: CGFloat = 10, radius = min(24,h/2)
@@ -81,11 +97,10 @@ struct Island: View {
             }
         }
         .frame(width:max(1,base.width)+20,height:base.height,alignment:.top)
-        .background(LinearGradient(colors:m.light ? [.white,Color(hex:0xF7F9FD)] : [.black,Color(hex:0x070709)],
-                                   startPoint:.top,endPoint:.bottom))
         .clipShape(IslandShape())
-        .compositingGroup()
-        .shadow(color:.black.opacity(0.18),radius:6,y:3)
+        .background(IslandShape().fill(LinearGradient(
+            colors:m.light ? [.white,Color(hex:0xF7F9FD)] : [.black,Color(hex:0x070709)],
+            startPoint:.top,endPoint:.bottom)).shadow(color:.black.opacity(0.18),radius:6,y:3))
         .foregroundColor(fg).environment(\.colorScheme,m.light ? .light : .dark)
         .opacity(m.faded ? 0.12 : 1)
         .animation(reduced ? nil : .easeOut(duration:0.1),value:m.faded)
@@ -192,19 +207,9 @@ struct Island: View {
                     Text(meter.value(m.used,m.now)).font(.system(size:18,weight:.semibold))
                         .monospacedDigit().layoutPriority(2)
                 }.frame(height:22)
-                Canvas { ctx, size in
-                    let step = (size.width+2)/40
-                    for i in 0..<40 {
-                        let x = CGFloat(i)*step
-                        let box = CGRect(x:x,y:0,width:step-2,height:7)
-                        ctx.fill(Path(roundedRect:box,cornerRadius:1.2),with:.color(fg.opacity(0.115)))
-                        let part = max(0,min(1,percentage*0.4-Double(i)))
-                        if part > 0 {
-                            let fill = CGRect(x:x,y:0,width:(step-2)*part,height:7)
-                            ctx.fill(Path(roundedRect:fill,cornerRadius:1.2),with:.color(color))
-                        }
-                    }
-                }.frame(height:7)
+                Segments(percentage:100).fill(fg.opacity(0.115))
+                    .overlay(Segments(percentage:percentage).fill(color))
+                    .frame(height:7)
                 HStack(spacing:7) {
                     if expired { Text("Waiting for a new limit…") }
                     else if let reset = meter.reset {
