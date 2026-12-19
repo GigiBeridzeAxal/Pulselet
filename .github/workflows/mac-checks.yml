@@ -16,7 +16,14 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - name: Check CLI protocols, quota filters and pointer behavior
-        run: bash macOS/test.sh
-      - name: Type-check the native UI and updater
-        run: xcrun swiftc -swift-version 5 -target arm64-apple-macos13.0 -parse-as-library -typecheck macOS/Sources/*.swift
+      - name: Test and package both Mac architectures
+        run: bash macOS/build.sh v1.5.0 --test
+      - name: Save layout previews and tested bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: macos-checks
+          path: |
+            dist/mac/previews/*.png
+            dist/mac/*.zip
+            dist/mac/*.sha256
+          retention-days: 7
