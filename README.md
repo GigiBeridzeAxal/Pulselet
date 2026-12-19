@@ -6,14 +6,14 @@
 
 **See your AI quotas at the top of your Mac or Windows desktop.**
 
-[Download for macOS](https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v1.5.0/Pulselet-1.5.0-macos-universal.zip) · [Download for Windows x64](https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v1.5.0/Pulselet-1.5.0-windows-x64.zip) · [Watch the Windows demo](https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v1.5.0/Pulselet.mp4)
+[Download for macOS](https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v1.5.0/Pulselet-1.5.0-macos-universal.zip) · [Download for Windows x64](https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v1.5.0/Pulselet-1.5.0-windows-x64.zip) · [Watch the demo](https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v1.5.0/Pulselet.mp4)
 
 </div>
 
 Pulselet shows how much Claude, Codex and Antigravity usage you have left. Hold **⌘ Command** on Mac or **Ctrl** on Windows and point near the top center of your screen to see reset times and weekly limits. Release the key to get back to work.
 
 <div align="center">
-<a href="https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v1.5.0/Pulselet.mp4"><img src="media/Demo.webp" width="768" alt="The Windows app opens to show five-hour and weekly quotas and switches to light mode"></a>
+<a href="https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v1.5.0/Pulselet.mp4"><img src="media/Demo.webp" width="768" alt="Pulselet opens in Windows, shows five-hour and weekly quotas, switches to light mode and displays both download options"></a>
 <br>
 <sub>Sample readings · <a href="media/Expanded.png">Dark mode</a> · <a href="media/Light.png">Light mode</a></sub>
 </div>
