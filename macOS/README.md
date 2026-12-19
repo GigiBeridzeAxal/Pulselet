@@ -10,6 +10,8 @@
 
 ## First launch
 
+<p align="center"><img src="../media/MacNotch.png" width="536" alt="Compact mode with space around a MacBook camera housing"></p>
+
 1. Extract the ZIP and move **Pulselet.app** to **Applications** or **~/Applications**. The binary is ad hoc signed. It has no Apple Developer ID or notarization. If macOS blocks it, review [Apple’s guidance](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac) or build the app locally.
 2. Sign in with Claude Code, Codex CLI or Antigravity CLI using a supported subscription. Installing a desktop client alone may leave the CLI unavailable.
 3. Open Pulselet. Look for the waveform in the menu bar. When the app first runs from Applications, it requests **Open at login** using macOS Login Items. Manage that setting from the menu or System Settings.

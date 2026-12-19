@@ -1,4 +1,4 @@
-name: Publish Windows update
+name: Publish desktop updates
 on:
   release:
     types: [published]
@@ -30,3 +30,24 @@ jobs:
           $zip = (Get-Item -Path '.\dist\*.zip').FullName
           gh release upload $env:RELEASE_TAG $zip '.\dist\SHA256SUMS.txt' --repo $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -ne 0) { throw 'Could not upload the release artifacts.' }
+
+  macos:
+    if: github.event.release.prerelease == false
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - name: Check out released source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Test and build universal Mac app
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: bash macOS/build.sh "$RELEASE_TAG" --test
+      - name: Attach Mac app and checksum
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="dist/mac/Pulselet-${RELEASE_TAG#v}-macos-universal.zip"
+          gh release upload "$RELEASE_TAG" "$zip" "$zip.sha256" --repo "$GITHUB_REPOSITORY"
