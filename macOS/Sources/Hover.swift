@@ -6,7 +6,7 @@ struct Cutout: Equatable {
     var height: CGFloat { max(31, inset) }
     func compactWidth(_ count: Int) -> CGFloat {
         guard count > 0 else { return 0 }
-        if gap > 0 { return gap + (count == 1 ? 144 : 282) }
+        if gap > 0 { return gap + (count == 1 ? 144 : count == 2 ? 222 : 282) }
         return CGFloat(66 * count + 53)
     }
     func width(_ count: Int) -> CGFloat { max(366, compactWidth(count)) }

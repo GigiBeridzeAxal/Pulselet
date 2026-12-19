@@ -8,7 +8,10 @@ enum Page: Equatable { case summary, detail(Provider), options }
     @Published var feeds: [Feed] = []
     @Published var busy = Set<Provider>()
     @Published var now = Date()
-    @Published var page = Page.summary
+    @Published var page = Page.summary {
+        didSet { if oldValue != page { detailPage = 0 } }
+    }
+    @Published var detailPage = 0
     @Published var cutout = Cutout()
     @Published var opened = false
     @Published var pinned = false
@@ -44,15 +47,20 @@ enum Page: Equatable { case summary, detail(Provider), options }
         if let focus { return focus.provider.rawValue }
         return page == .options ? "Options" : used ? "Used" : "Remaining"
     }
+    var pageCount: Int { max(1,((focus?.meters.count ?? 0)+4)/5) }
+    var detailSlice: [Meter] {
+        let start = 5 * min(detailPage,pageCount-1)
+        return Array((focus?.meters ?? []).dropFirst(start).prefix(5))
+    }
     var strip: CGSize { CGSize(width:cutout.compactWidth(feeds.count),height:cutout.height) }
     var panel: CGSize {
-        let rows = focus?.meters.count ?? feeds.count
+        let rows = focus == nil ? feeds.count : detailSlice.count
         let body = page == .options ? CGFloat(266) : CGFloat(min(5,rows) * 77)
         return CGSize(width:cutout.width(feeds.count),height:cutout.inset+98+body)
     }
     var status: String {
         if !notice.isEmpty { return notice }
-        if page == .options { return "Pulselet " + Bundle.main.version }
+        if page == .options { return "Saved on this Mac" }
         if !busy.isEmpty { return "Refreshing usage…" }
         let seconds = max(0,Int(now.timeIntervalSince(feeds.map(\.read).min() ?? now)))
         if seconds < 10 { return "Updated just now" }

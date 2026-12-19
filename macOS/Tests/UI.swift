@@ -67,12 +67,22 @@ import CryptoKit
         try snapshot("light")
         m.page = .detail(.antigravity)
         try snapshot("detail")
+        for i in 1...5 { m.feeds[2].meters.append(Meter("Workspace \(i)","5h",50,nil)) }
+        precondition(m.pageCount == 2 && m.detailSlice.count == 5)
+        try snapshot("many")
+        m.detailPage = 1
+        precondition(m.detailSlice.count == 2 && m.detailSlice[0].group == "Workspace 4")
+        try snapshot("many-last")
+        m.feeds = feeds
         m.select(.antigravity,feeds[2].meters[1])
         precondition(m.primary(feeds[2])?.window == "Weekly")
         m.reset()
         m.page = .options
         try snapshot("options")
         m.page = .summary
+        m.opened = false
+        try snapshot("strip-light")
+        m.opened = true
         m.cutout = Cutout(gap:210,inset:37)
         m.light = false
         try snapshot("expanded-notch")
@@ -88,6 +98,11 @@ import CryptoKit
             "browser_download_url":"https://github.com/"+Release.repository+"/releases/download/v2.0.0/"+name]
         var release:JSON = ["draft":false,"prerelease":false,"tag_name":"v2.0.0","assets":[asset]]
         let parsed = Release.parse(release,current:"1.9.9")!
+        m.release = parsed
+        m.cutout = Cutout()
+        m.page = .detail(.antigravity)
+        m.opened = true
+        try snapshot("update")
         precondition(parsed.verified(data) && !parsed.verified(Data([1,2,2])))
         precondition(Release.parse(release,current:"2.0.0") == nil)
         release["prerelease"] = true

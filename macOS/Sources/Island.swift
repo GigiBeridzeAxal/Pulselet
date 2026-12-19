@@ -84,6 +84,7 @@ struct Island: View {
         .background(LinearGradient(colors:m.light ? [.white,Color(hex:0xF7F9FD)] : [.black,Color(hex:0x070709)],
                                    startPoint:.top,endPoint:.bottom))
         .clipShape(IslandShape())
+        .compositingGroup()
         .shadow(color:.black.opacity(0.18),radius:6,y:3)
         .foregroundColor(fg).environment(\.colorScheme,m.light ? .light : .dark)
         .opacity(m.faded ? 0.12 : 1)
@@ -254,11 +255,7 @@ struct Island: View {
     @ViewBuilder private var rows: some View {
         if m.page == .options { options }
         else if let feed = m.focus {
-            ScrollView(.vertical,showsIndicators:feed.meters.count > 5) {
-                VStack(spacing:0) {
-                    ForEach(feed.meters) { item in row(feed,item,detail:true) }
-                }
-            }
+            ForEach(m.detailSlice) { item in row(feed,item,detail:true) }
         } else {
             ForEach(m.feeds) { feed in
                 if let meter = m.primary(feed) { row(feed,meter,detail:false) }
@@ -278,7 +275,12 @@ struct Island: View {
                 Circle().fill(m.busy.isEmpty ? Color(hex:m.light ? 0x128768 : 0x75EDB7) : .blue).frame(width:6,height:6)
                 Text(m.status)
                 Spacer(minLength:1)
-                Text(m.pinned ? "Hold ⌘" : "Pulselet")
+                if m.pageCount > 1 {
+                    let current = min(m.pageCount-1,m.detailPage)
+                    tool("chevron.left","Previous limits") { m.detailPage = current - 1 }.disabled(current == 0)
+                    Text("\(current+1) / \(m.pageCount)").monospacedDigit()
+                    tool("chevron.right","More limits") { m.detailPage = current + 1 }.disabled(current+1 == m.pageCount)
+                } else { Text(m.pinned ? "Hold ⌘" : "Pulselet") }
             }.foregroundColor(dim).font(.system(size:11.5)).padding(.horizontal,20).frame(height:36)
         }
     }
