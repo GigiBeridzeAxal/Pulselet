@@ -12,7 +12,7 @@ using Drawing = System.Drawing;
 
 [assembly: AssemblyTitle("Pulselet")]
 [assembly: AssemblyDescription("At-a-glance AI quota monitor")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Pulselet
@@ -82,17 +82,23 @@ namespace Pulselet
 
     internal sealed class Preferences
     {
-        readonly string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Pulselet","preferences.txt");
+        readonly string file;
+        internal Preferences(string path=null)
+        {
+            file=path ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Pulselet","preferences.txt");
+        }
         public bool Used;
+        public bool Light;
         public int Radius = 26;
         public void Load(Feed[] feeds)
         {
             try {
                 if (!File.Exists(file)) return;
                 var lines = File.ReadAllLines(file);
-                if (lines.Length != 5) return;
+                if (lines.Length < 5) return;
                 Used = lines[0]=="used";
+                Light = lines.Length >= 6 && lines[5]=="light";
                 if (int.TryParse(lines[1],out int r) && (r==0 || r==26 || r==55)) Radius=r;
                 for(int i=0;i<3;i++) feeds[i].Selected=lines[2+i];
             } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
@@ -102,7 +108,7 @@ namespace Pulselet
             try {
                 Directory.CreateDirectory(Path.GetDirectoryName(file));
                 File.WriteAllLines(file,new[]{ Used ? "used" : "remaining", Radius.ToString(),
-                    feeds[0].Selected, feeds[1].Selected, feeds[2].Selected });
+                    feeds[0].Selected, feeds[1].Selected, feeds[2].Selected, Light ? "light" : "dark" });
             } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
         }
     }

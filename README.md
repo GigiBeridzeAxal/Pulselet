@@ -6,16 +6,16 @@
 
 **See your AI quotas at the top of your Windows desktop.**
 
-[Download for Windows x64](https://github.com/GigiBeridzeAxal/Pulselet/releases/latest) · [Watch the 30-second demo](https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v1.3.0/Pulselet.mp4) · [Technical notes](Research.md)
+[Download for Windows x64](https://github.com/GigiBeridzeAxal/Pulselet/releases/latest) · [Watch the demo with sound](https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v1.4.0/Pulselet.mp4) · [Technical notes](Research.md)
 
 </div>
 
 Pulselet shows how much Claude, Codex and Antigravity usage you have left. Hold **Ctrl** near the top center of your screen to see reset times and weekly limits. Release Ctrl to get back to work.
 
 <div align="center">
-<a href="https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v1.3.0/Pulselet.mp4"><img src="media/Demo.webp" width="768" alt="Hold Ctrl and hover to see five-hour and weekly quotas and reset times"></a>
+<a href="https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v1.4.0/Pulselet.mp4"><img src="media/Demo.webp" width="768" alt="Pulselet opens to show five-hour and weekly quotas and switches to light mode"></a>
 <br>
-<sub>Animated demo with sample readings · <a href="media/Expanded.png">Still image</a></sub>
+<sub>Sample readings · <a href="media/Expanded.png">Dark mode</a> · <a href="media/Light.png">Light mode</a></sub>
 </div>
 
 ## Get started
@@ -36,6 +36,7 @@ To start Pulselet when you sign in, press **Win + R**, enter `shell:startup`, an
 | Hold Ctrl near the strip | The panel opens after a short delay. Keep Ctrl held while using it. |
 | Click a provider, then a limit | Choose the quota shown in the strip. The smaller bar shows the other time window when available. |
 | Click the pin | Keep details visible. Clicks still pass through when you release Ctrl. |
+| Select the moon or sun beside Refresh | Switch between light and dark. The switch makes a soft click and remembers your choice. Turn off animation effects in Windows to skip its bounce. |
 | Open **…** | Switch between used and remaining percentages, adjust the hover range, reset the displayed limits or hide the widget. |
 | Right-click the tray icon | Recheck subscriptions, show or hide the strip, or quit. |
 
@@ -83,7 +84,9 @@ The project uses WPF, Win32 and the .NET Framework libraries included with Windo
 
 Provider icons come from [Lobe Icons](https://github.com/lobehub/lobe-icons) under the [MIT license](assets/LICENSE-lobe-icons.txt). All product names and marks belong to their respective owners. Pulselet is an independent project.
 
-The motion demo uses [Geist](https://github.com/vercel/geist-font) and an original instrumental score.
+The motion demo uses [Geist](https://github.com/vercel/geist-font).
+
+Music in the demo is an edited excerpt of [Electric Dreams by Scott Buckley](https://www.scottbuckley.com.au/library/electric-dreams/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The mix includes EQ and volume changes. The interface sounds use edited samples from [Kenney's Interface Sounds](https://github.com/Calinou/kenney-interface-sounds) under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## Publishing an update
 

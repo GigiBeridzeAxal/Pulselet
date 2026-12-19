@@ -50,6 +50,23 @@ namespace Pulselet
                 foreach(Provider p in Enum.GetValues(typeof(Provider))) Expect(Art.Logo(p, 21).Source != null, p + " icon");
                 using (var stream = Art.Resource("View.xaml")) Expect(System.Windows.Markup.XamlReader.Load(stream) != null, "Widget layout");
                 var monitor = new Monitor();
+                var prefsFile=Path.GetTempFileName();
+                try {
+                    File.WriteAllLines(prefsFile,new[]{"used","55","a","b","c"});
+                    var prefs=new Preferences(prefsFile);
+                    prefs.Load(monitor.Feeds);
+                    Expect(!prefs.Light && prefs.Used && prefs.Radius==55 && monitor.Feeds[1].Selected=="b",
+                        "Preserve settings from before theme support");
+                    prefs.Light=true;
+                    prefs.Save(monitor.Feeds);
+                    var saved=new Preferences(prefsFile);
+                    saved.Load(monitor.Feeds);
+                    Expect(saved.Light && saved.Used && saved.Radius==55 && monitor.Feeds[2].Selected=="c",
+                        "Light theme survives restart alongside usage settings");
+                } finally {
+                    File.Delete(prefsFile);
+                    foreach(var f in monitor.Feeds) f.Selected=null;
+                }
                 // Only these sample readings are used for the public product screenshots.
                 var now=DateTimeOffset.UtcNow;
                 monitor.Feeds[0].Meters.Add(new Meter("","5h",68,now.AddMinutes(134.5)));
@@ -233,6 +250,30 @@ namespace Pulselet
             Save("Compact");
             widget.Expand(true,true);
             Save("Expanded");
+            var toggle=(Button)widget.View.FindName("Theme");
+            using (var wav=Art.Resource("Theme.wav"))
+                Expect(wav!=null && wav.Length>44,"Embedded switch audio");
+            toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Save("Light");
+            var install=(Button)widget.View.FindName("Install");
+            install.Visibility=Visibility.Visible;
+            widget.Navigate(2);
+            Save("LightUpdate");
+            var title=(TextBlock)widget.View.FindName("Heading");
+            Expect(title.ActualWidth>=82 && title.Text=="Antigravity","Longest heading fits beside Update and theme switch");
+            install.Visibility=Visibility.Collapsed;
+            widget.Navigate(Overlay.Summary);
+            Expect(((Grid)widget.View.FindName("Sun")).Visibility==Visibility.Visible &&
+                Art.Brush("#F7F8FB").Color.R<50,"Switch to light palette");
+            widget.Navigate(Overlay.Options);
+            Save("LightOptions");
+            widget.Navigate(Overlay.Summary);
+            widget.Expand(false,true);
+            Save("LightCompact");
+            widget.Expand(true,true);
+            toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Expect(Art.Brush("#F7F8FB").Color.R>240 && ((Grid)widget.View.FindName("Sun")).Visibility==Visibility.Collapsed,
+                "Restore dark palette");
             Expect(shell.Width==Overlay.FullWidth && widget.Opened && stack.Children.Count==3,"Expand into three providers");
             ((Button)stack.Children[2]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Save("Details");
@@ -301,6 +342,16 @@ namespace Pulselet
             Approach();
             Expect(widget.Opened && Math.Abs(shell.ActualWidth-Overlay.FullWidth)<1 && Hit(190,160),"Ctrl and proximity open interactive details");
             Expect(GetForegroundWindow()!=handle,"Opening leaves keyboard focus alone");
+            var theme=(Button)widget.View.FindName("Theme");
+            var thumb=(TranslateTransform)((Grid)widget.View.FindName("Thumb")).RenderTransform;
+            theme.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(550);
+            Expect(Math.Abs(thumb.X-18)<.01 && widget.Opened && Hit(190,160),
+                "Light switch settles without closing the panel");
+            theme.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Pump(550);
+            Expect(Math.Abs(thumb.X)<.01 && GetForegroundWindow()!=handle,
+                "Dark switch settles without taking focus");
             widget.HandlePointer(0,12,false);
             Expect(!widget.Opened && !Hit(190,12) && !Hit(190,160),"Releasing Ctrl immediately passes through even during the closing animation");
             Pump(420);

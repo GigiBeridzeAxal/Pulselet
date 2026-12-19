@@ -9,6 +9,7 @@ tests/*.exe
 *.zip
 *.mp4
 *.wav
+!assets/Theme.wav
 .vs/
 bin/
 obj/

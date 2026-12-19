@@ -57,6 +57,7 @@ foreach ($lib in @('mscorlib','System','System.Core','System.Net.Http','System.I
     $compiler += "/r:$framework\$lib.dll"
 }
 foreach ($svg in Get-ChildItem -Path 'assets\*.svg') { $compiler += "/resource:$($svg.FullName),$($svg.Name)" }
+$compiler += '/resource:assets\Theme.wav,Theme.wav'
 foreach ($xaml in Get-ChildItem -Path 'src\*.xaml') { $compiler += "/resource:$($xaml.FullName),$($xaml.Name)" }
 if ($Test -or $Live) {
     $compiler += @('/target:exe','/main:Pulselet.Checks','/out:tests\Checks.exe','tests\Checks.cs')

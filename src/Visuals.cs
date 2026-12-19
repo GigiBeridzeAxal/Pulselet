@@ -17,11 +17,32 @@ namespace Pulselet
         static readonly Dictionary<string, SolidColorBrush> Palette = new Dictionary<string, SolidColorBrush>();
         static readonly Dictionary<Provider, DrawingImage> Logos = new Dictionary<Provider, DrawingImage>();
         internal static readonly string[] Accent = { "#FF9977", "#79B8FF", "#65E1C2" };
+        // Brushes are shared by the icon drawings, meters, and text in the single overlay.
+        static readonly Dictionary<string,string> Day = new Dictionary<string,string> {
+            {"#FF9977","#BD4922"}, {"#79B8FF","#1E62BF"}, {"#65E1C2","#04725D"},
+            {"#F7F8FB","#151B29"}, {"#F6F7FA","#151B29"}, {"#E9E9ED","#192135"},
+            {"#B9BDC8","#515F76"}, {"#B5B9C6","#465369"}, {"#AFB4C1","#536076"},
+            {"#ADB1BF","#556078"}, {"#ABB2C2","#536076"}, {"#A4A8B4","#657286"},
+            {"#FFAB96","#AD311E"}, {"#FFBA86","#914318"}, {"#F6BB84","#8C4119"},
+            {"#FFB57A","#A84418"}, {"#75EDB7","#128768"}, {"#87C7FF","#1B5EAC"},
+            {"#20FFFFFF","#DDE3EC"}, {"#38FFFFFF","#C9D3DF"}, {"#33FFFFFF","#CDD4DD"},
+            {"#16FFFFFF","#DAE1EC"}, {"#10FFFFFF","#0F13294A"}, {"#1AFFFFFF","#1C13294A"},
+            {"#1E1E20","#E9EEF6"}, {"#48484B","#B6C2D3"}, {"#244A6F","#C6DDF9"},
+            {"#383D49","#D6E6FE"}, {"#535A68","#BCD3F3"}, {"#F7F9FF","#215FC0"}
+        };
+        static bool light;
+        static Color Tone(string key) => (Color)ColorConverter.ConvertFromString(
+            light && Day.TryGetValue(key,out string value) ? value : key);
+        internal static void Theme(bool useLight)
+        {
+            if(light==useLight) return;
+            light=useLight;
+            foreach(var entry in Palette) entry.Value.Color=Tone(entry.Key);
+        }
         internal static SolidColorBrush Brush(string hex)
         {
             if (Palette.TryGetValue(hex, out var brush)) return brush;
-            brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
-            brush.Freeze();
+            brush = new SolidColorBrush(Tone(hex));
             Palette.Add(hex,brush);
             return brush;
         }
@@ -44,7 +65,6 @@ namespace Pulselet
                     group.Children.Add(new GeometryDrawing(Brush(Accent[(int)p]), null, geom));
                 }
                 logo = new DrawingImage(group);
-                logo.Freeze();
                 Logos.Add(p, logo);
             }
             return new Image { Source = logo, Width=size, Height=size, VerticalAlignment=VerticalAlignment.Center };
@@ -59,9 +79,14 @@ namespace Pulselet
     // stay the same size as the width and lower corner radius animate.
     internal sealed class IslandSurface : FrameworkElement
     {
-        readonly LinearGradientBrush surface = new LinearGradientBrush(
-            Color.FromRgb(0,0,0), Color.FromRgb(7,7,9), 90);
-        public IslandSurface() { surface.Freeze(); }
+        LinearGradientBrush surface;
+        internal void Theme(bool light)
+        {
+            surface=light ? new LinearGradientBrush(Colors.White,Color.FromRgb(247,249,253),90) :
+                new LinearGradientBrush(Colors.Black,Color.FromRgb(7,7,9),90);
+            surface.Freeze();
+            InvalidateVisual();
+        }
         protected override void OnRender(DrawingContext dc)
         {
             double w=ActualWidth, h=ActualHeight, s=Overlay.Shoulder;

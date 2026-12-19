@@ -24,6 +24,8 @@ namespace Pulselet
         internal readonly UpdateService Updates=new UpdateService();
         internal readonly Grid View, mini, panel;
         readonly Border shell, ctrlKey;
+        readonly IslandSurface surface=new IslandSurface();
+        readonly System.Media.SoundPlayer themeSound;
         readonly StackPanel rows;
         readonly TextBlock status, heading, signature;
         readonly Ellipse dot;
@@ -70,13 +72,21 @@ namespace Pulselet
             Height=CanvasHeight;
             if (!testing) preferences.Load(monitor.Feeds);
 
+            Art.Theme(preferences.Light);
             using(var stream=Art.Resource("View.xaml")) View=(Grid)XamlReader.Load(stream);
             Content=View;
             mini=Find<Grid>("Mini");
             panel=Find<Grid>("Panel");
             shell=Find<Border>("Shell");
             ctrlKey=Find<Border>("CtrlKey");
-            ((Grid)shell.Child).Children.Insert(0,new IslandSurface());
+            ((Grid)shell.Child).Children.Insert(0,surface);
+            if(!testing) themeSound=new System.Media.SoundPlayer(Art.Resource("Theme.wav"));
+            Find<Button>("Theme").Click+=(s,e)=>{
+                preferences.Light=!preferences.Light;
+                ApplyTheme(true);
+                Save();
+            };
+            ApplyTheme(false);
             panel.IsHitTestVisible=false;
             rows=Find<StackPanel>("Rows");
             status=Find<TextBlock>("Status");
@@ -144,9 +154,51 @@ namespace Pulselet
                 SystemEvents.DisplaySettingsChanged -= DisplayChanged;
                 pointer.Stop();
                 tray?.Dispose();
+                themeSound?.Dispose();
                 Updates.Dispose();
                 monitor.Changed -= Render;
             };
+        }
+
+        void ApplyTheme(bool clicked)
+        {
+            bool light=preferences.Light;
+            Art.Theme(light);
+            // XAML resources can be frozen during template expansion. Keep their copies
+            // separate from the live brushes shared by drawings and generated rows.
+            var palette=new Dictionary<string,string> {
+                {"Primary","#F6F7FA"}, {"ToolText","#B9BDC8"}, {"Muted","#ADB1BF"},
+                {"Hover","#10FFFFFF"}, {"Press","#1AFFFFFF"}, {"Separator","#16FFFFFF"},
+                {"KeyBG","#1E1E20"}, {"KeyLine","#48484B"}, {"KeyText","#E9E9ED"},
+                {"Track","#383D49"}, {"TrackLine","#535A68"}, {"ThumbFill","#F7F9FF"}
+            };
+            foreach(var pair in palette) View.Resources[pair.Key]=Art.Brush(pair.Value).Clone();
+            surface.Theme(light);
+            var toggle=Find<Button>("Theme");
+            string label=light ? "Switch to dark mode" : "Switch to light mode";
+            toggle.ToolTip=label;
+            System.Windows.Automation.AutomationProperties.SetName(toggle,label);
+            Find<Path>("Moon").Visibility=light ? Visibility.Collapsed : Visibility.Visible;
+            Find<Grid>("Sun").Visibility=light ? Visibility.Visible : Visibility.Collapsed;
+            var move=(TranslateTransform)Find<Grid>("Thumb").RenderTransform;
+            double from=move.X;
+            move.BeginAnimation(TranslateTransform.XProperty,null);
+            move.X=light ? 18 : 0;
+            if(!clicked || !IsVisible) return;
+            if(SystemParameters.ClientAreaAnimation) {
+                var motion=new DoubleAnimationUsingKeyFrames { FillBehavior=FillBehavior.Stop };
+                void Frame(double x,int ms) => motion.KeyFrames.Add(new EasingDoubleKeyFrame(x,
+                    KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms)),
+                    new CubicEase { EasingMode=EasingMode.EaseInOut }));
+                Frame(from,0);
+                Frame(move.X+(light ? .81 : -.81),210);
+                Frame(move.X+(light ? -.14 : .14),320);
+                Frame(move.X,418);
+                move.BeginAnimation(TranslateTransform.XProperty,motion);
+            }
+            try { themeSound?.Play(); }
+            catch(Exception e) when(e is System.IO.IOException || e is InvalidOperationException ||
+                e is System.TimeoutException || e is System.ComponentModel.Win32Exception) { }
         }
 
         void DisplayChanged(object sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(Center));
