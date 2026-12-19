@@ -65,10 +65,14 @@ enum CLI {
             if rc == 0 { throw CLIError.timedOut }
             if rc < 0 && errno == EINTR { return true }
             if rc < 0 { throw CLIError.stopped }
-            guard let data = try reader.read(upToCount: 16384), !data.isEmpty else { return false }
-            count += data.count
+            // A stdio server waits for our next request. Consume only the bytes ready now.
+            var data = [UInt8](repeating:0,count:16384)
+            let n = data.withUnsafeMutableBytes { Darwin.read(reader.fileDescriptor,$0.baseAddress,$0.count) }
+            if n < 0 && errno == EINTR { return true }
+            guard n > 0 else { return false }
+            count += n
             guard count <= 4 * 1024 * 1024 else { throw CLIError.tooLarge }
-            buffer.append(data)
+            buffer.append(contentsOf:data.prefix(n))
             return true
         }
         func send(_ object: JSON) throws {

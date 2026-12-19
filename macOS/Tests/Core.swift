@@ -8,6 +8,7 @@ func expect(_ ok: Bool, _ message: String) {
 
 @main struct CoreChecks {
     static func main() throws {
+        setbuf(stdout, nil)
         signal(SIGPIPE, SIG_IGN)
         let claude: JSON = ["subscription_type": "pro","rate_limits": [
             "five_hour":["utilization":12, "resets_at":"2099-01-01T00:00:00.000Z"],
