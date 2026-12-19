@@ -46,6 +46,19 @@ import CryptoKit
         @MainActor func snapshot(_ label:String) throws {
             let size = m.opened ? m.panel : m.strip
             let view = Island(model:m).frame(width:size.width+44,height:size.height+15,alignment:.top)
+            // Also lay out real NSViews. The Intel hosted VM has no compatible Metal
+            // device for SwiftUI ImageRenderer (actions/runner-images #15251).
+            let host = NSHostingView(rootView:view)
+            let rect = CGRect(origin:.zero,size:CGSize(width:size.width+44,height:size.height+15))
+            window.setContentSize(rect.size)
+            window.contentView = host
+            host.frame = rect
+            host.layoutSubtreeIfNeeded()
+            precondition(abs(host.fittingSize.width-rect.width) < 1 && abs(host.fittingSize.height-rect.height) < 1)
+            print("PASS  Native layout "+label)
+            #if arch(x86_64)
+            if ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" { return }
+            #endif
             let renderer = ImageRenderer(content:view)
             renderer.scale = 2
             guard let image = renderer.cgImage else { fatalError("No image") }
