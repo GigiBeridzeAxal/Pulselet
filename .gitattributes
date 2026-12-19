@@ -9,3 +9,7 @@
 *.webp binary
 *.gif binary
 *.jpg binary
+*.swift text eol=lf
+*.sh text eol=lf
+*.plist text eol=lf
+*.yml text eol=lf
