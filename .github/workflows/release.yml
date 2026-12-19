@@ -1,0 +1,32 @@
+name: Publish Windows update
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    if: github.event.release.prerelease == false
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out released source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Test and package
+        shell: powershell
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: .\package.ps1 -Tag $env:RELEASE_TAG
+      - name: Attach Windows build and checksum
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $zip = (Get-Item -Path '.\dist\*.zip').FullName
+          gh release upload $env:RELEASE_TAG $zip '.\dist\SHA256SUMS.txt' --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'Could not upload the release artifacts.' }

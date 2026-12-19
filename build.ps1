@@ -53,7 +53,7 @@ $writer.Dispose()
 $icon.Dispose()
 
 $compiler = @('/nologo','/noconfig','/nostdlib+','/langversion:latest','/optimize+','/deterministic+','/platform:x64','/utf8output','/codepage:65001','/win32manifest:src\app.manifest','/win32icon:assets\Pulselet.ico')
-foreach ($lib in @('mscorlib','System','System.Core','System.Web.Extensions','System.Xml','System.Xaml','System.Windows.Forms','System.Drawing','WPF\WindowsBase','WPF\PresentationCore','WPF\PresentationFramework')) {
+foreach ($lib in @('mscorlib','System','System.Core','System.Net.Http','System.IO.Compression','System.Web.Extensions','System.Xml','System.Xaml','System.Windows.Forms','System.Drawing','WPF\WindowsBase','WPF\PresentationCore','WPF\PresentationFramework')) {
     $compiler += "/r:$framework\$lib.dll"
 }
 foreach ($svg in Get-ChildItem -Path 'assets\*.svg') { $compiler += "/resource:$($svg.FullName),$($svg.Name)" }

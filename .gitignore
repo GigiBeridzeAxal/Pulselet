@@ -1,6 +1,7 @@
 # Local snapshots include the current account's usage.
 design/
 studio/
+dist/
 tests/*.png
 tests/*.exe
 *.exe

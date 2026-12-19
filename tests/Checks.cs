@@ -8,6 +8,8 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.IO;
+using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -43,6 +45,7 @@ namespace Pulselet
                 Expect(agy.Count==3 && agy[0].Group=="Gemini" && agy[0].Value(false)=="61%" && agy[0].Value(true)=="39%", "Antigravity groups, fractional limits and ordering");
                 Expect(Quota.Codex(null).Count + Quota.Antigravity(null).Count + Quota.Claude(null).Count==0, "No invented values on missing data");
                 TestSubscriptions();
+                TestUpdates();
                 Expect(new Meter("","Weekly",23,DateTimeOffset.UtcNow.AddMinutes(-1)).Value(false)=="—","Expired snapshots hidden");
                 foreach(Provider p in Enum.GetValues(typeof(Provider))) Expect(Art.Logo(p, 21).Source != null, p + " icon");
                 using (var stream = Art.Resource("View.xaml")) Expect(System.Windows.Markup.XamlReader.Load(stream) != null, "Widget layout");
@@ -78,6 +81,40 @@ namespace Pulselet
                 return 0;
             }
             catch(Exception e) { Console.Error.WriteLine(e); return 1; }
+        }
+
+        static void TestUpdates()
+        {
+            var metadata=Quota.Json(@"{""draft"":false,""prerelease"":false,""tag_name"":""v2.0.0"",""assets"":[{""name"":""Pulselet-2.0.0-windows-x64.zip"",""state"":""uploaded"",""browser_download_url"":""https://github.com/GigiBeridzeAxal/Pulselet/releases/download/v2.0.0/Pulselet-2.0.0-windows-x64.zip""}]}");
+            var asset=(System.Collections.Generic.Dictionary<string,object>)((object[])metadata["assets"])[0];
+            byte[] bytes;
+            using(var buffer=new MemoryStream()) {
+                using(var zip=new ZipArchive(buffer,ZipArchiveMode.Create,true)) {
+                    using(var output=zip.CreateEntry("Pulselet-2.0.0-windows-x64/Pulselet.exe").Open()) output.WriteByte(42);
+                    using(var output=zip.CreateEntry("other/file.txt").Open()) output.WriteByte(23);
+                }
+                bytes=buffer.ToArray();
+            }
+            asset["size"]=bytes.Length;
+            using(var sha=SHA256.Create())
+                asset["digest"]="sha256:"+BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","");
+            var current=new Version(1,3,0,0);
+            var next=Release.Parse(metadata,current);
+            Expect(next.Version==new Version(2,0,0,0) && next.Unpack(bytes).Single()==42,"Verified release reads only the expected executable");
+            Expect(Release.Parse(metadata,next.Version)==null && Release.Parse(metadata,new Version(2,0,1,0))==null,"Skip current and older versions");
+            bool Reject(Action check) {
+                try {check();return false;} catch(InvalidDataException){return true;}
+            }
+            bytes[0]^=1;
+            Expect(Reject(()=>next.Unpack(bytes)),"Changed download rejected");
+            Expect(!Release.Trusted(new Uri("https://github.com.example.org/test")) &&
+                !Release.Trusted(new Uri("http://github.com/test")) &&
+                Release.Trusted(new Uri("https://release-assets.githubusercontent.com/file")),"Require GitHub HTTPS download hosts");
+            metadata["prerelease"]=true;
+            Expect(Reject(()=>Release.Parse(metadata,current)),"Ignore prereleases");
+            metadata["prerelease"]=false;
+            asset["browser_download_url"]="https://github.com/other/project/releases/download/v2.0.0/update.zip";
+            Expect(Reject(()=>Release.Parse(metadata,current)),"Reject assets from a different repository");
         }
 
         static void TestSubscriptions()
@@ -204,6 +241,7 @@ namespace Pulselet
             Expect(monitor.Feeds[2].Main==monitor.Feeds[2].Meters[1],"Select another primary window");
             widget.Navigate(Overlay.Options);
             Save("Options");
+            Expect(stack.Children.Count==6 && widget.Updates.Title=="Check for updates","Options includes manual release check");
             ((Button)stack.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             widget.Navigate(Overlay.Summary);
             Expect(((TextBlock)widget.View.FindName("Heading")).Text=="Used","Switch to used mode");

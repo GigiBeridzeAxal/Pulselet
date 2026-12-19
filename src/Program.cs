@@ -12,15 +12,19 @@ using Drawing = System.Drawing;
 
 [assembly: AssemblyTitle("Pulselet")]
 [assembly: AssemblyDescription("At-a-glance AI quota monitor")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Pulselet
 {
     internal static class Program
     {
-        [STAThread] public static void Main()
+        [STAThread] public static void Main(string[] args)
         {
+            if (args.Length==2 && args[0]=="--apply-update") {
+                Installer.Apply(args[1]);
+                return;
+            }
             using (var mutex = new Mutex(true, @"Local\Pulselet.1", out bool first))
             using (var reveal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Pulselet.Show.1"))
             {
@@ -32,6 +36,8 @@ namespace Pulselet
                 using (var monitor = new Monitor())
                 {
                     var overlay = new Overlay(monitor);
+                    if(args.Length==2 && args[0]=="--updated")
+                        overlay.ContentRendered += (s,e)=>Installer.Confirm(args[1]);
                     var registration = ThreadPool.RegisterWaitForSingleObject(reveal, (s,t) =>
                         overlay.Dispatcher.BeginInvoke(new Action(overlay.Reveal)), null, Timeout.Infinite, false);
                     try { app.Run(overlay); }
@@ -111,6 +117,11 @@ namespace Pulselet
             image=Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             menu.Items.Add("Show Pulselet", null, (s,e)=>overlay.Reveal());
             menu.Items.Add("Recheck subscriptions", null, (s,e)=>overlay.Recheck());
+            var update=menu.Items.Add("Check for updates", null, (s,e)=>overlay.UpdateAction());
+            overlay.Updates.Changed+=()=> {
+                update.Text=overlay.Updates.Title+"  ·  "+overlay.Updates.Note;
+                update.Enabled=!overlay.Updates.Busy;
+            };
             menu.Items.Add("Hide until reopened", null, (s,e)=>overlay.HideOverlay());
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add("Quit Pulselet", null, (s,e)=>overlay.Close());

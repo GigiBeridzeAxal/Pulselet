@@ -21,6 +21,7 @@ namespace Pulselet
         internal const int HoldDelay=145;
         internal const int Summary=-1, Options=-2;
         readonly Monitor monitor;
+        internal readonly UpdateService Updates=new UpdateService();
         internal readonly Grid View, mini, panel;
         readonly Border shell, ctrlKey;
         readonly StackPanel rows;
@@ -86,6 +87,15 @@ namespace Pulselet
             back=Find<Button>("Back");
             refresh=Find<Button>("Refresh");
             spinner=(RotateTransform)Find<Grid>("RefreshIcon").RenderTransform;
+            var install=Find<Button>("Install");
+            install.Click+=(s,e)=>UpdateAction();
+            Updates.Changed+=()=>{
+                install.Visibility=Updates.Available ? Visibility.Visible : Visibility.Collapsed;
+                install.IsEnabled=!Updates.Busy;
+                install.ToolTip=Updates.Title+" · "+Updates.Note;
+                if(state==Options) Navigate(Options);
+            };
+            Updates.Restart+=Close;
             for(int i=0;i<3;i++)
             {
                 var group=new StackPanel { Orientation=Orientation.Horizontal, HorizontalAlignment=HorizontalAlignment.Center };
@@ -128,11 +138,13 @@ namespace Pulselet
                 tray=new Tray(this);
                 pointer.Start();
                 monitor.Start();
+                Updates.Start();
             };
             Closed += (s,e) => {
                 SystemEvents.DisplaySettingsChanged -= DisplayChanged;
                 pointer.Stop();
                 tray?.Dispose();
+                Updates.Dispose();
                 monitor.Changed -= Render;
             };
         }
@@ -238,6 +250,11 @@ namespace Pulselet
             if(visible.Length==0 && !testing) monitor.Tick(true);
         }
         public void Recheck() => monitor.Tick(true);
+        public void UpdateAction()
+        {
+            if(Updates.Available && Opened) Navigate(Options);
+            Updates.Click();
+        }
         public void HideOverlay()
         {
             Pin(false);
@@ -359,7 +376,7 @@ namespace Pulselet
         }
 
         void Save() { if (!testing) preferences.Save(monitor.Feeds); }
-        void Option(string label,string note,Action action,bool danger=false)
+        Button Option(string label,string note,Action action,bool danger=false)
         {
             var line=new DockPanel();
             var secondary=Art.Label(12,"#ABB2C2");
@@ -369,9 +386,10 @@ namespace Pulselet
             var title=Art.Label(14,danger ? "#FFAB96" : "#F6F7FA",true);
             title.Text=label;
             line.Children.Add(title);
-            var button=new Button { Content=line, Height=46, Padding=new Thickness(11,0,11,0) };
+            var button=new Button { Content=line, Height=39, Padding=new Thickness(11,0,11,0) };
             button.Click += (s,e) => action();
             rows.Children.Add(button);
+            return button;
         }
         void OptionsPage()
         {
@@ -386,6 +404,9 @@ namespace Pulselet
                 foreach(var feed in monitor.Feeds) feed.Selected=null;
                 Save(); Navigate(Summary);
             });
+            var update=Option(Updates.Title,Updates.Note,UpdateAction);
+            update.IsEnabled=!Updates.Busy;
+            if(Updates.Available) update.Background=Art.Brush("#203D78C4");
             Option("Hide widget","Restore from tray",HideOverlay);
             Option("Quit Pulselet","Exit",Close,true);
         }
