@@ -43,7 +43,7 @@ struct Release {
     func verified(_ data: Data) -> Bool {
         data.count == size && SHA256.hash(data:data).map { String(format:"%02x",$0) }.joined() == digest
     }
-    private func validate(_ archive: URL, at staging: URL) throws -> URL {
+    func validate(_ archive: URL, at staging: URL) throws -> URL {
         func run(_ path: String, _ arguments: [String], listing: Bool = false) throws -> String {
             let task = Process(), pipe = Pipe()
             task.executableURL = URL(fileURLWithPath:path)

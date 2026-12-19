@@ -31,16 +31,22 @@ if [[ "${2:-}" == "--test" ]]; then
   bash macOS/test.sh
   xcrun swiftc "${opts[@]}" -target "$(uname -m)-apple-macos13.0" -D CHECKS macOS/Sources/*.swift macOS/Tests/UI.swift -o "$executable"
   "$executable" "$out/previews"
+  cp "$executable" "$work/PackageChecks"
 fi
 for cpu in arm64 x86_64; do
   xcrun swiftc "${opts[@]}" -target "$cpu-apple-macos13.0" -Osize -whole-module-optimization macOS/Sources/*.swift -o "$work/$cpu"
 done
 xcrun lipo -create "$work/arm64" "$work/x86_64" -output "$executable"
-xcrun lipo -verify_arch arm64 x86_64 "$executable"
+xcrun lipo "$executable" -verify_arch arm64 x86_64
+xcrun lipo "$executable" -archs
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict --verbose=2 "$app"
 zip="Pulselet-$version-macos-universal.zip"
 ditto -c -k --norsrc --keepParent "$app" "$work/$zip"
+if [[ "${2:-}" == "--test" ]]; then
+  mkdir "$work/unpacked"
+  "$work/PackageChecks" --package "$work/$zip" "$work/unpacked" "$version"
+fi
 cp "$work/$zip" "$out/$zip"
 cd "$out"
 shasum -a 256 "$zip" > "$zip.sha256"

@@ -5,6 +5,17 @@ import CryptoKit
 @main struct UIChecks {
     @MainActor static func main() throws {
         setbuf(stdout,nil)
+        if CommandLine.arguments[1] == "--package" {
+            let archive = URL(fileURLWithPath:CommandLine.arguments[2])
+            let destination = URL(fileURLWithPath:CommandLine.arguments[3])
+            let contents = try Data(contentsOf:archive)
+            let signature = SHA256.hash(data:contents).map { String(format:"%02x",$0) }.joined()
+            let candidate = Release(version:CommandLine.arguments[4],url:archive,size:contents.count,digest:signature)
+            let installed = try candidate.validate(archive,at:destination)
+            precondition(FileManager.default.isExecutableFile(atPath:installed.appendingPathComponent("Contents/MacOS/Pulselet").path))
+            print("PASS  Updater validates and extracts the universal ZIP")
+            return
+        }
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         let folder = URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
